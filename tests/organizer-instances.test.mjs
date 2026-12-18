@@ -49,6 +49,37 @@ async function fixture(t) {
   return { db, call };
 }
 
+test('draft series and dates stay private while planning respects role scope', async t => {
+  const { db, call } = await fixture(t);
+  await db.prepare("UPDATE events SET status='draft' WHERE slug='other-event'").run();
+  await db.prepare("UPDATE event_instances SET status='draft' WHERE event_slug='other-event'").run();
+  await db.prepare(`INSERT INTO event_instances(id,event_slug,instance_key,status,created_at,updated_at)
+    VALUES('private-date','hack-hours','future','draft','2026-01-01','2026-01-01')`).run();
+  const planning = '/api/events?include_archived=1';
+  for (const path of ['/api/events', planning]) {
+    const { events } = await (await call(path, 'anonymous')).json();
+    assert.doesNotMatch(JSON.stringify(events), /other-event|private-date/);
+    const visible = events.find(row => row.slug === 'hack-hours');
+    assert.equal(visible.instance_count, 1);
+    assert.deepEqual(visible.instances.map(row => row.id), ['inst_hack-hours']);
+  }
+  for (const prefix of ['/api/events/', '/events/']) {
+    assert.equal((await call(prefix + 'other-event', 'anonymous')).status, 404);
+    assert.equal((await call(prefix + 'hack-hours', 'anonymous')).status, 200);
+  }
+  const detail = await (await call('/api/events/hack-hours', 'anonymous')).json();
+  assert.equal(detail.event.instance_count, 1);
+  const scoped = await (await call(planning)).json();
+  assert.doesNotMatch(JSON.stringify(scoped), /other-event/);
+  assert.match(JSON.stringify(scoped), /private-date/);
+  const admin = await (await call(planning, 'alex')).json();
+  assert.equal(admin.events.find(row => row.slug === 'other-event').instances[0].status, 'draft');
+  await db.prepare("UPDATE events SET status='closed' WHERE slug='hack-hours'").run();
+  for (const prefix of ['/api/events/', '/events/']) {
+    assert.equal((await call(prefix + 'hack-hours', 'anonymous')).status, 200);
+  }
+});
+
 test('scoped organizer closes November and creates December without replacing history or URL', async t => {
   const { db, call } = await fixture(t);
   await db.prepare("INSERT INTO signups(id,event_slug,event_instance_id,user_id,name,created_at,updated_at) VALUES('nov-signup','hack-hours','inst_hack-hours',?,'November Guest','2026-01-01','2026-01-01')").bind(DEMO_USERS.member).run();
