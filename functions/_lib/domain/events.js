@@ -261,6 +261,10 @@ export function normalizeEventInstanceInput(input = {}, eventSeries = {}) {
   return { instance, errors };
 }
 
+export function isPublicEvent(record) {
+  return record?.status === "open" || record?.status === "closed";
+}
+
 export async function listEventSeries(db, { includeArchived = false, includeInstances = true } = {}) {
   const baseSelect = `
     SELECT

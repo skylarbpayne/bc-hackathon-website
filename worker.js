@@ -51,6 +51,7 @@ import * as adminBlogPostPreview from './functions/api/admin/blog-posts/preview.
 import * as adminBlogPost from './functions/api/admin/blog-posts/[id].js';
 import * as blogPosts from './functions/api/blog/posts.js';
 import { loadBlogPost } from './functions/_lib/domain/blog-post.js';
+import { isPublicEvent } from './functions/_lib/domain/events.js';
 import { getDb, getEvent, handleErrors, listEventInstances, listPublishedEventPhotos, renderEventPageHtml } from './functions/_lib/event-platform.js';
 import * as upload from './functions/api/upload.js';
 import * as users from './functions/api/users/index.js';
@@ -332,10 +333,10 @@ async function renderEventPage(request, env) {
     const slug = decodeURIComponent(url.pathname.match(/^\/events\/([^/]+)\/?$/)?.[1] || "");
     const db = getDb(env);
     const event = await getEvent(db, slug);
-    if (!event || event.status === "archived") {
+    if (!isPublicEvent(event)) {
       return new Response("Event not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
-    const instances = await listEventInstances(db, slug);
+    const instances = (await listEventInstances(db, slug)).filter(isPublicEvent);
     const activeInstance = event.active_instance_id
       ? instances.find((instance) => instance.id === event.active_instance_id)
       : null;

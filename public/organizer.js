@@ -42,11 +42,11 @@ async function refreshPhotos() {
   }
 }
 async function refreshEvent() {
-  const event = (await api(path(selected()))).event;
+  const event = (await api('/api/events?include_archived=1')).events.find(row => row.slug === selected());
+  if (!event) throw Error('Event not found');
   const form = $('update');
   for (const key of ['title','description']) form.elements[key].value = event[key] || '';
-  const updated = (await api('/api/events?include_archived=1')).events.find(row => row.slug === selected());
-  if (updated) events = events.map(row => row.slug === updated.slug ? updated : row);
+  events = events.map(row => row.slug === event.slug ? event : row);
   const newForm = $('new-instance');
   for (const key of ['venue_name','venue_address','capacity','description']) newForm.elements[key].value = event[key] ?? '';
   const selector = $('instance-select'), previous = selector.value;
