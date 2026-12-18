@@ -25,6 +25,9 @@
         <div class="page-actions"><a class="button secondary" href="/admin-sponsorship-packet">Sponsorship packet</a><button id="campaign-manage" class="button secondary">Manage campaigns</button><button id="add-primary" class="button primary">+ Add prospect</button></div>
       </header>
       <div class="workspace-context"><div class="account-context"><span id="session-name"></span><button type="button" class="button quiet small" data-switch-account>Switch account</button></div><span id="preview-label" class="preview-label" hidden>Local prototype · Sample data · Emails are previews only</span></div>
+    <nav id="event-context" aria-label="Selected event" style="display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0;align-items:center"></nav>
+      <a id="all-campaigns" href="/admin-sponsorships" hidden>All campaigns</a><p id="campaign-hint"></p>
+      <nav aria-label="Event campaigns" id="event-campaigns" style="display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0"></nav>
       <section id="summary" class="summary-grid" aria-label="Campaign summary"></section>
       <nav class="tabs" aria-label="Sponsorship views">
         <button class="tab active" data-tab="outreach" aria-current="page">Outreach <span id="outreach-count"></span></button>

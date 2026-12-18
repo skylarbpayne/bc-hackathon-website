@@ -23,7 +23,7 @@ async function handle(context) {
     if(!resource && method==='GET')return json({ok:true,user:{id:access.user.id,name:access.user.name,email:access.user.email},preview_mode:preview});
     if(resource==='owners' && !rowId && method==='GET') {const items=await listSponsorOwners(db);return json({ok:true,items,count:items.length});}
     if(resource==='events' && !rowId && method==='GET') {
-      const items=(await db.prepare('SELECT id,title,event_slug,starts_at FROM event_instances ORDER BY starts_at DESC LIMIT 200').all()).results;return json({ok:true,items,count:items.length});
+      const items=(await db.prepare('SELECT id,title,event_slug,starts_at FROM event_instances ORDER BY starts_at DESC, id').all()).results;return json({ok:true,items,count:items.length});
     }
     if(resource==='reminders') {
       if(!preview)throw sponsorError('Reminder previews are available only in preview mode',404);

@@ -1,3 +1,4 @@
+import { requestedInstance, forInstance, renderContext, eventLinks, eventLabel } from "/admin-event-context.js";
 import { formatMoney, moneyInput, parseMoney } from "/admin-money.js";
 import { createMutationKeyStore } from "/admin-idempotency.js";
 
@@ -59,7 +60,7 @@ function renderStart() {
   const select = $("event-select");
   const events = state.eligibleEvents;
   select.innerHTML = events.length
-    ? events.map((event) => `<option value="${escapeHtml(event.id)}">${escapeHtml(event.title)} · ${escapeHtml(eventDate(event.starts_at))} · ${escapeHtml(event.status)}</option>`).join("")
+    ? (requestedInstance(location.search) ? "" : '<option value="">Choose an event</option>') + events.map((event) => `<option value="${escapeHtml(event.id)}">${escapeHtml(eventLabel(event))} · ${escapeHtml(event.status)}</option>`).join("")
     : "<option value=\"\">No events without a budget</option>";
   select.disabled = !events.length;
   $("start-button").disabled = !events.length;
@@ -146,6 +147,7 @@ function renderBudget() {
 }
 
 function showBudget(budget) {
+  $('start-form').hidden = true;
   state.budget = budget;
   state.editingItemId = null;
   state.renamingCategoryId = null;
@@ -154,7 +156,8 @@ function showBudget(budget) {
   delete summary.categories;
   const index = state.budgets.findIndex((row) => row.id === budget.id);
   if (index === -1) state.budgets.unshift(summary); else state.budgets[index] = summary;
-  history.replaceState(null, "", `?budget=${encodeURIComponent(budget.id)}`);
+  renderContext({ id: budget.event_instance_id, title: budget.event_title, starts_at: budget.event_starts_at }, 'Budget');
+  history.replaceState(null, '', eventLinks(budget.event_instance_id).Budget);
   renderList();
   renderBudget();
 }
@@ -166,9 +169,22 @@ async function openBudget(id) {
 
 async function load() {
   const data = await api(API);
-  state.budgets = data.budgets || [];
-  state.eligibleEvents = data.eligibleEvents || [];
+  const instance = requestedInstance(location.search);
+  state.budgets = forInstance(data.budgets || [], instance);
+  state.eligibleEvents = (data.eligibleEvents || []).filter(row => !instance || row.id === instance);
   renderStart();
+  if (instance) {
+    $('start-form').hidden = !state.eligibleEvents.length;
+    if (state.eligibleEvents.length) renderContext(state.eligibleEvents[0], 'Budget');
+    else if (!state.budgets.length) {
+      $('budget-list').textContent = 'No budget available. Only draft and open events can start one.';
+      const link = document.createElement('a');
+      link.href = eventLinks(instance).Event;
+      link.textContent = 'Return to event';
+      $('event-context').replaceChildren(link);
+      return;
+    }
+  }
   renderList();
 }
 
@@ -259,5 +275,7 @@ $("categories").addEventListener("click", guarded(async (event) => {
 guarded(async () => {
   await load();
   const requested = new URLSearchParams(window.location.search).get("budget");
-  if (requested) await openBudget(requested);
+  if (requestedInstance(location.search)) {
+    if (state.budgets.length) await openBudget(state.budgets[0].id);
+  } else if (requested) await openBudget(requested);
 })();
