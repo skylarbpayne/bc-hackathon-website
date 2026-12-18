@@ -14,14 +14,15 @@
   <main class="mx-auto max-w-5xl px-5 py-10">
     <nav class="flex flex-wrap gap-x-5 gap-y-1 text-sm font-bold text-cyan-300" aria-label="Admin">
       <a href="/admin">&larr; Admin home</a>
-      <a href="/admin/planning/">Planning</a>
-      <a href="/admin-sponsorships">Sponsorships</a>
+      <a href="/admin/budgets/">All budgets</a>
+      <a href="/admin#events">All events</a>
     </nav>
     <header class="mt-5">
       <p class="text-xs font-black uppercase tracking-widest text-cyan-300">Admin-only</p>
       <h1 class="mt-2 text-4xl font-black">Event budgets</h1>
       <p class="mt-2 max-w-3xl text-slate-400">Start a budget from an event that is still in planning, group costs into your own categories, and price each line item. Totals add up as you go.</p>
     </header>
+    <nav id="event-context" aria-label="Selected event" style="display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0;align-items:center"></nav>
     <p id="status" class="mt-4 min-h-5 text-sm text-slate-300" role="status" aria-live="polite"></p>
 
     <section class="mt-4 grid gap-5 lg:grid-cols-2">
